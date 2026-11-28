@@ -99,7 +99,7 @@ On 27 November 2026, commit `c70c1b4` locked the selected Step 2 SVM (raw thresh
 
 Later that day, commit `5efe3e8` withdrew the evaluation because model development was still in progress. The measured results remain in Git history. Subsequent text-cleaning, F2-threshold and Step 5 DistilBERT comparisons used development folds. Step 5's F1 of 0.801 for the SVM is the mean over five development folds. [Development fold results](../results/step5_distilbert_folds.csv)
 
-A later evaluation on these same 2,597 postings should disclose their earlier use. If the locked pipeline and predictions match the early run, report that agreement as a reproducibility check. An independent estimate of generalization would require fresh labeled postings.
+The delivery verification below reuses these same 2,597 postings. An independent estimate of generalization would require fresh labeled postings.
 
 ## Delivery check completed
 
@@ -110,10 +110,16 @@ The [delivery script](../finalize_model.py) trained the selected SVM on 15,001 d
 | Support analyst | -0.961350 / -0.961350 | 0.007721 / 0.007721 | 0 / 0 |
 | Administrative assistant | 2.020968 / 2.020968 | 0.999999 / 0.999999 | 1 / 1 |
 
-## Where to continue
+## Verification and reproducibility checks
 
-| Priority | Task | Evidence to add here |
+We checked three potential sources of error before handing over the model. All three checks passed using saved scores or CPU inference.
+
+| Check | How we checked | What we found |
 |---|---|---|
-| After locking the model | Verify the saved model on the previously examined fixed test split and compare its predictions with the archived early run. Keep the threshold and features fixed when examining the results. | Add the confusion matrix, AP, ROC AUC, fake precision, recall and F1 with group-bootstrap uncertainty. Earlier experiments already examined this test split; transfer to new employers or platforms remains an open question. |
+| 1. Can we reproduce the Step 5 comparison? | For each model and outer fold, we applied that fold’s saved decision threshold. We recomputed precision, recall and F1 from the predicted labels, and average precision and ROC AUC from the continuous scores. | The score file contained each of the 15,001 development postings exactly once. All **75 measurements** (3 models × 5 folds × 5 metrics) matched the saved fold results. The five-fold mean F1 was **0.801** for the SVM, **0.733** for DistilBERT and **0.778** for their ensemble. [Scores](../results/step5_distilbert_scores.csv) · [Fold results](../results/step5_distilbert_folds.csv) |
 
-For each new result, link the notebook or CSV and identify the model, split and threshold policy. Keep single-split pilot results in their own comparison table.
+| 2. Could a posting or a similar description cross a split? | We reconstructed the fixed project split, the five outer development folds and their 15 inner threshold-selection folds. We compared posting IDs and description-group IDs across each training and validation boundary, and checked the outer assignments against the saved scores. | **Zero shared postings or description groups** across the checked boundaries. Each outer assignment matched the score file. None of the 2,597 fixed test postings appeared among the development scores. This covers near-duplicates identified by the project’s grouping rule. [Grouping code](../fakejob/data.py) · [Step 5 protocol](../distilbert_ensemble.ipynb) |
+
+| 3. Does the delivered SVM reproduce the archived predictions? | We loaded the saved model, kept its threshold fixed and matched each test posting to its row in commit `c70c1b4`. We compared raw scores, calibrated probabilities and predicted labels. | **2,597 of 2,597 labels matched.** The largest absolute differences were below 4.5 × 10⁻¹⁶ for scores and 3.4 × 10⁻¹⁶ for probabilities. [Delivered SVM](../models/final_step2_model.joblib) |
+
+**Reading the last check.** Of 131 fraudulent postings, the delivered SVM flagged 109 and missed 22. Of 2,466 real postings, it correctly cleared 2,455 and raised 11 false alarms. These counts reproduce the archived fake-class F1 of **0.869**. The earlier group-bootstrap interval belongs to that same test split. This agreement establishes that the delivered file reproduces the earlier run. Performance on new employers or platforms remains an open question.
