@@ -14,6 +14,7 @@ SE3513 Machine Learning Project — Fake Job Posting Detection
 | `distilbert_ensemble.ipynb` | Step 5 (run on a GPU, e.g. Colab): fine-tuned DistilBERT and an SVM + DistilBERT ensemble in the same grouped cross-validation |
 | `f2_threshold.ipynb` | Recall-oriented operating point: an F2 threshold chosen on the same inner out-of-fold scores, compared with the F1 threshold |
 | `text_cleaning.ipynb` | Data-quality check: words joined when the HTML was removed, and whether repairing them improves the selected model |
+| `interpretation.ipynb` | Interpreting the selected SVM: strongest word and phrase weights, company-profile removal and company-name masking checks, errors on empty and filled profiles, and the single-split DistilBERT pilot |
 | `f1_improvements.ipynb` | F1 experiments for postings without a company profile: group thresholds, interaction features and an SVM + logistic regression ensemble |
 | `fakejob/` | Shared code: data loading and split (`data.py`), evaluation protocol (`evaluation.py`), model definitions (`models.py`), Step 2 features and configurable pipelines (`features.py`), sentence embeddings (`embeddings.py`), DistilBERT fine-tuning (`transformer.py`) |
 | `results/` | Fold-level CV results and test confidence intervals, used for paired comparisons |
@@ -23,11 +24,15 @@ SE3513 Machine Learning Project — Fake Job Posting Detection
 
 ## Setup
 
+Tested with Python 3.13. The notebooks check the scikit-learn version (1.6.1) and stop if it differs, so install the pinned versions below.
+
 ```bash
 python -m venv .venv
 .venv/Scripts/activate        # Windows; use `source .venv/bin/activate` on macOS/Linux
 pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu   # CPU-only PyTorch, much smaller
 pip install -r requirements.txt
 ```
+
+`distilbert_ensemble.ipynb` needs a GPU; on CPU it would take many hours. Run it on Colab (T4 GPU), or locally install the CUDA build of PyTorch instead of the CPU build, for example `pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cu132`. All other notebooks run on CPU.
 
 The dataset (version 1) is downloaded automatically with `kagglehub` on first run. Notebooks must be run from the repository root so that `import fakejob` works. The sentence-embedding model (`all-MiniLM-L6-v2`, about 90 MB) is downloaded from Hugging Face on first use, and the embeddings are cached in `cache/` (not tracked).
