@@ -7,6 +7,7 @@ SE3513 Machine Learning Project — Fake Job Posting Detection
 |---|---|
 | `fake_job_detection.ipynb` | Main notebook: data exploration, grouped split, Experiments 1–6, reference model and limitations |
 | `fake_job_structured_model.joblib` | Saved reference model (class-weighted Linear SVM) and its decision threshold |
+| [Selected SVM bundle](models/final_step2_model.joblib) | Word and character SVM, Platt calibrator and decision thresholds. From the repo root run `python finalize_model.py --verify` to check saved predictions or `python finalize_model.py` to rebuild from development data. |
 | `evaluation_framework.ipynb` | Step 1: repeated grouped cross-validation protocol and baseline results |
 | `feature_engineering.ipynb` | Step 2: feature engineering ablations and the selected feature configuration |
 | `robustness_checks.ipynb` | Checks before Step 3: Step 2 selection on fresh CV folds and label-noise sensitivity analysis |

@@ -101,11 +101,19 @@ Later that day, commit `5efe3e8` withdrew the evaluation because model developme
 
 A later evaluation on these same 2,597 postings should disclose their earlier use. If the locked pipeline and predictions match the early run, report that agreement as a reproducibility check. An independent estimate of generalization would require fresh labeled postings.
 
+## Delivery check completed
+
+The [delivery script](../finalize_model.py) trained the selected SVM on 15,001 development postings and bundled its fitted preprocessing pipeline, Platt calibrator and thresholds. The thresholds reproduce the historical lock (raw −0.20995222, calibrated probability 0.45870224). A separate Python process reloaded the artifact and reproduced both probe scores and probabilities within an absolute tolerance of 1e−12, with identical labels. The probes cover a missing profile and an unseen employment category. This check uses development scores and synthetic postings. [Saved model](../models/final_step2_model.joblib)
+
+| Posting | Score before / after | Fake probability before / after | Label before / after |
+|---|---|---|---|
+| Support analyst | -0.961350 / -0.961350 | 0.007721 / 0.007721 | 0 / 0 |
+| Administrative assistant | 2.020968 / 2.020968 | 0.999999 / 0.999999 | 1 / 1 |
+
 ## Where to continue
 
 | Priority | Task | Evidence to add here |
 |---|---|---|
-| Before delivery | Lock the configuration. Use grouped out-of-fold development scores to choose the raw SVM threshold and fit the Platt calibrator. Fit the selected pipeline on the development pool and save the fitted objects, threshold and library version together. | In a fresh Python process, compare scores, probabilities and labels before and after reload on the same postings. Include a missing profile and a previously unseen category. Record the artifact path and the results. |
 | After locking the model | Verify the saved model on the previously examined fixed test split and compare its predictions with the archived early run. Keep the threshold and features fixed when examining the results. | Add the confusion matrix, AP, ROC AUC, fake precision, recall and F1 with group-bootstrap uncertainty. Earlier experiments already examined this test split; transfer to new employers or platforms remains an open question. |
 
 For each new result, link the notebook or CSV and identify the model, split and threshold policy. Keep single-split pilot results in their own comparison table.
