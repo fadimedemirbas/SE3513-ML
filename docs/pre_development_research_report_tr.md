@@ -1,5 +1,7 @@
 # Geliştirme Öncesi Araştırma Raporu
 
+> Bu belge başlangıçtaki değerlendirme planını anlatır. Erken test ölçümü ve geri alınması dahil, gerçekleşen değerlendirmeler [test kümesi geçmişinde](experiment_progress.md#test-set-history) kayıtlıdır.
+
 **Proje:** SE3513 Machine Learning — Fake Job Posting Detection
 **Veri seti:** Real / Fake Job Posting Prediction (EMSCAD), Kaggle, version 1
 **Tarih:** 2026-11-25

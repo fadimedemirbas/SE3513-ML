@@ -85,21 +85,27 @@ We fine-tuned the last DistilBERT block and classification head for one epoch, u
 
 The larger subset provided 213 fraudulent training examples, up from 33. DistilBERT improved, but the SVM detected more fraudulent postings and produced fewer false alarms in both comparisons. Limited input length, partial fine-tuning and the small evaluation sample restrict conclusions about transformer models more broadly.
 
-## Existing test evidence for the reference model
+## Test-set history
+
+All test figures below concern the same fixed split of 2,597 postings (131 fake). The initial classifier comparison displayed test results for logistic regression, Naive Bayes and a linear SVM. The project also evaluated the saved reference SVM with its own threshold and later reproduced its predictions for confidence intervals. The selected Step 2 word-and-character SVM was subsequently evaluated on that split as well. [Initial comparison](../fake_job_detection.ipynb) · [Reference evaluation](../evaluation_framework.ipynb)
+
+### Saved reference SVM
 
 The saved **reference SVM** detected 98 of 131 fraudulent test postings, missed 33 and produced 16 false alarms among 2,466 real postings. Its accuracy was 98.1%, ROC AUC was 0.973 and fake-class F1 was 0.800 (95% group-bootstrap interval 0.701–0.869). A clean-environment rerun reproduced the reference test results. [Reference test estimates and intervals](../results/step1_reference_svm_test_ci.csv)
 
-## Early test evaluation of the selected SVM (withdrawn)
+### Selected Step 2 SVM: early evaluation (withdrawn)
 
-Commit `c70c1b4` locked the selected Step 2 SVM (raw threshold −0.210 from 5-fold grouped out-of-fold development scores, seed 0) and evaluated it once on the test split. It detected 109 of 131 fraudulent postings, missed 22 and produced 11 false alarms among 2,466 real postings: AP 0.918 (95% group-bootstrap interval 0.849–0.961), ROC AUC 0.982, fake precision 0.908, recall 0.832 and F1 0.869 (0.796–0.923). The lock was later reproduced exactly from the project code (same threshold, identical test predictions).
+On 27 November 2026, commit `c70c1b4` locked the selected Step 2 SVM (raw threshold −0.210 from 5-fold grouped out-of-fold development scores, seed 0) and evaluated it once on the test split. It detected 109 of 131 fraudulent postings, missed 22 and produced 11 false alarms among 2,466 real postings: AP 0.918 (95% group-bootstrap interval 0.849–0.961), ROC AUC 0.982, fake precision 0.908, recall 0.832 and F1 0.869 (0.796–0.923). The lock was later reproduced exactly from the project code (same threshold, identical test predictions).
 
-The commit was reverted because development was not finished. The result is recorded here so that it is not lost: later changes are judged only on development cross-validation with rules fixed in advance, the test split is not evaluated again until the final model is locked, and the report states that this early evaluation took place. The files remain available in the history (`git show c70c1b4`).
+Later that day, commit `5efe3e8` withdrew the evaluation because model development was still in progress. The measured results remain in Git history. Subsequent text-cleaning, F2-threshold and Step 5 DistilBERT comparisons used development folds. Step 5's F1 of 0.801 for the SVM is the mean over five development folds. [Development fold results](../results/step5_distilbert_folds.csv)
+
+A later evaluation on these same 2,597 postings should disclose their earlier use. If the locked pipeline and predictions match the early run, report that agreement as a reproducibility check. An independent estimate of generalization would require fresh labeled postings.
 
 ## Where to continue
 
 | Priority | Task | Evidence to add here |
 |---|---|---|
 | Before delivery | Lock the configuration. Use grouped out-of-fold development scores to choose the raw SVM threshold and fit the Platt calibrator. Fit the selected pipeline on the development pool and save the fitted objects, threshold and library version together. | In a fresh Python process, compare scores, probabilities and labels before and after reload on the same postings. Include a missing profile and a previously unseen category. Record the artifact path and the results. |
-| After locking the model | Evaluate the saved model once on the fixed test split. Keep the threshold and features fixed when examining the results. | Add the confusion matrix, AP, ROC AUC, fake precision, recall and F1 with group-bootstrap uncertainty. Earlier experiments already examined this test split; transfer to new employers or platforms remains an open question. |
+| After locking the model | Verify the saved model on the previously examined fixed test split and compare its predictions with the archived early run. Keep the threshold and features fixed when examining the results. | Add the confusion matrix, AP, ROC AUC, fake precision, recall and F1 with group-bootstrap uncertainty. Earlier experiments already examined this test split; transfer to new employers or platforms remains an open question. |
 
 For each new result, link the notebook or CSV and identify the model, split and threshold policy. Keep single-split pilot results in their own comparison table.

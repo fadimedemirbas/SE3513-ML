@@ -1,5 +1,7 @@
 # Pre-Development Research Report
 
+> This document records the original evaluation plan. For the evaluations actually performed, including the early test run and its withdrawal, see the [test-set history](experiment_progress.md#test-set-history).
+
 **Project:** SE3513 Machine Learning — Fake Job Posting Detection
 **Dataset:** Real / Fake Job Posting Prediction (EMSCAD), Kaggle, version 1
 **Date:** 2026-11-25
