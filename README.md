@@ -5,9 +5,10 @@ SE3513 Machine Learning Project — Fake Job Posting Detection
 
 | Path | Description |
 |---|---|
+| [**Final model**](models/final_step2_model.joblib) | The selected Step 2 word and character SVM, its Platt calibrator and decision thresholds, trained on all development postings. Use this file for predictions and the demo. From the repo root run `python finalize_model.py --verify` to check saved predictions or `python finalize_model.py` to rebuild from development data. |
+| `app.py` | Streamlit demo of the final model: fraud probability for a posting, the words that drove the score, and the precision–recall trade-off of the threshold |
 | `fake_job_detection.ipynb` | Main notebook: data exploration, grouped split, Experiments 1–6, reference model and limitations |
-| `fake_job_structured_model.joblib` | Saved reference model (class-weighted Linear SVM) and its decision threshold |
-| [Selected SVM bundle](models/final_step2_model.joblib) | Word and character SVM, Platt calibrator and decision thresholds. From the repo root run `python finalize_model.py --verify` to check saved predictions or `python finalize_model.py` to rebuild from development data. |
+| `fake_job_structured_model.joblib` | Early reference model from the main notebook (Experiments 1–6), used as the Step 1 baseline. Not the final model. |
 | `evaluation_framework.ipynb` | Step 1: repeated grouped cross-validation protocol and baseline results |
 | `feature_engineering.ipynb` | Step 2: feature engineering ablations and the selected feature configuration |
 | `robustness_checks.ipynb` | Checks before Step 3: Step 2 selection on fresh CV folds and label-noise sensitivity analysis |
@@ -37,3 +38,11 @@ pip install -r requirements.txt
 `distilbert_ensemble.ipynb` needs a GPU; on CPU it would take many hours. Run it on Colab (T4 GPU), or locally install the CUDA build of PyTorch instead of the CPU build, for example `pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cu132`. All other notebooks run on CPU.
 
 The dataset (version 1) is downloaded automatically with `kagglehub` on first run. Notebooks must be run from the repository root so that `import fakejob` works. The sentence-embedding model (`all-MiniLM-L6-v2`, about 90 MB) is downloaded from Hugging Face on first use, and the embeddings are cached in `cache/` (not tracked).
+
+## Demo
+
+```bash
+streamlit run app.py
+```
+
+The demo opens in the browser and uses only the saved final model and the saved development predictions in `results/`, so it needs no dataset download, GPU or internet connection. The page checks one posting at a time: it says whether the posting looks fake, the estimated chance, how often similar postings in the data were fake, and the main reasons. Below it, three numbers show how reliable the model is; the threshold trade-off, the comparison with the alternatives that were tested, model details and a CSV upload for many postings are in collapsible sections.
