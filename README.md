@@ -41,8 +41,15 @@ The dataset (version 1) is downloaded automatically with `kagglehub` on first ru
 
 ## Demo
 
+To run only the demo, a much smaller install is enough (no PyTorch or transformers). From the repository root:
+
 ```bash
+python -m venv .venv
+.venv/Scripts/activate        # Windows; use `source .venv/bin/activate` on macOS/Linux
+pip install scikit-learn==1.6.1 numpy==2.2.6 scipy==1.15.3 pandas==2.2.3 joblib==1.6.0 streamlit==1.66.1
 streamlit run app.py
 ```
+
+If you already installed everything from `requirements.txt`, only the last line is needed.
 
 The demo opens in the browser and uses only the saved final model and the saved development predictions in `results/`, so it needs no dataset download, GPU or internet connection. The page checks one posting at a time: it says whether the posting looks fake, the estimated chance, how often similar postings in the data were fake, and the main reasons. Below it, three numbers show how reliable the model is; the threshold trade-off, the comparison with the alternatives that were tested, model details and a CSV upload for many postings are in collapsible sections.
