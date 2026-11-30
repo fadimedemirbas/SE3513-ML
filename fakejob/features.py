@@ -25,6 +25,7 @@ from sklearn.svm import LinearSVC
 CORE_TEXT_FIELDS = ["title", "company_profile", "description"]
 EXTRA_TEXT_FIELDS = ["requirements", "benefits"]
 ALL_TEXT_FIELDS = CORE_TEXT_FIELDS + EXTRA_TEXT_FIELDS
+NO_PROFILE_TEXT_FIELDS = ("title", "description")
 
 BASE_CATEGORICAL = ["employment_type", "required_experience"]
 EXTRA_CATEGORICAL = ["required_education", "function", "industry"]
@@ -69,6 +70,8 @@ def posting_features(model_df: pd.DataFrame, clean_text: bool = False) -> pd.Dat
             out[col] = clean_posting_text(out[col])
     out["combined_text"] = out[CORE_TEXT_FIELDS].agg(" ".join, axis=1)
     out["all_text"] = out[ALL_TEXT_FIELDS].agg(" ".join, axis=1)
+    # Text without the company profile (company_aware_evaluation.ipynb).
+    out["title_description"] = out[list(NO_PROFILE_TEXT_FIELDS)].agg(" ".join, axis=1)
 
     for col in BASE_CATEGORICAL + EXTRA_CATEGORICAL:
         out[col] = model_df[col].fillna("Unknown")
@@ -133,6 +136,12 @@ class Config:
 # Configuration selected in Step 2 (feature_engineering.ipynb).
 STEP2_CONFIG = Config(word_ngrams=(1, 2), sublinear_tf=True, min_df=2, char_ngrams=(3, 5))
 
+# Configuration selected on company-aware folds (company_aware_evaluation.ipynb): the Step 2
+# ablations repeated with company groups adopted word 1-2 grams (min_df 2), char 3-5 grams,
+# all five text fields and the meta features; sublinear tf did not pass there.
+COMPANY_CONFIG = Config(text_fields=tuple(ALL_TEXT_FIELDS), word_ngrams=(1, 2), min_df=2,
+                        char_ngrams=(3, 5), meta=True)
+
 
 class EmptyProfileInteraction(BaseEstimator, TransformerMixin):
     """Word TF-IDF block that is non-zero only for postings with an empty company profile.
@@ -168,6 +177,8 @@ def _text_column(fields: tuple) -> str:
         return "combined_text"
     if tuple(fields) == tuple(ALL_TEXT_FIELDS):
         return "all_text"
+    if tuple(fields) == NO_PROFILE_TEXT_FIELDS:
+        return "title_description"
     raise ValueError(f"Unsupported text field set: {fields}")
 
 

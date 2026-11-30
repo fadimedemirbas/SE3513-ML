@@ -34,19 +34,23 @@ class TrainSettings:
     max_grad_norm: float = 1.0
 
 
-def encode_postings(tokenizer, frame):
+def encode_postings(tokenizer, frame, budgets=None):
     """`[CLS] title [SEP] company profile [SEP] description [SEP]`, each field truncated to its budget.
 
-    Returns `input_ids` and `attention_mask` tensors of shape (n_postings, MAX_LENGTH).
+    `budgets` maps field names to token limits (default `FIELD_BUDGETS`); a different
+    mapping, e.g. without the company profile, gives a different input layout.
+    Returns `input_ids` and `attention_mask` tensors of shape (n_postings, max_length).
     """
+    budgets = FIELD_BUDGETS if budgets is None else budgets
+    max_length = 1 + sum(budgets.values()) + len(budgets)
     ids = [[tokenizer.cls_token_id] for _ in range(len(frame))]
-    for field, limit in FIELD_BUDGETS.items():
+    for field, limit in budgets.items():
         tokens = tokenizer(frame[field].fillna("").tolist(), add_special_tokens=False,
                            truncation=True, max_length=limit, return_attention_mask=False)
         for sequence, fragment in zip(ids, tokens["input_ids"]):
             sequence.extend(fragment)
             sequence.append(tokenizer.sep_token_id)
-    batch = tokenizer.pad({"input_ids": ids}, padding="max_length", max_length=MAX_LENGTH,
+    batch = tokenizer.pad({"input_ids": ids}, padding="max_length", max_length=max_length,
                           return_tensors="pt")
     return batch["input_ids"], batch["attention_mask"]
 

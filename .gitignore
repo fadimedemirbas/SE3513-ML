@@ -4,3 +4,4 @@ __pycache__/
 .ipynb_checkpoints/
 cache/
 results/step5_checkpoints/
+results/company_step5_checkpoints/
