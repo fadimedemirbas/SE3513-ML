@@ -8,6 +8,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.model_selection import StratifiedGroupKFold
@@ -68,9 +69,9 @@ class Split:
         return self.model_df[TARGET]
 
 
-def make_split(model_df: pd.DataFrame, groups: pd.Series) -> Split:
+def make_split(model_df: pd.DataFrame, groups: pd.Series, random_state: int = 42) -> Split:
     """Reproduce the notebook's 20-fold grouped assignment (14 train / 3 val / 3 test)."""
-    splitter = StratifiedGroupKFold(n_splits=20, shuffle=True, random_state=42)
+    splitter = StratifiedGroupKFold(n_splits=20, shuffle=True, random_state=random_state)
     fold_ids = pd.Series(-1, index=model_df.index)
     for fold_number, (_, positions) in enumerate(
         splitter.split(model_df, model_df[TARGET], groups=groups)
@@ -103,6 +104,65 @@ def load_split() -> Split:
     """One call that returns the cleaned data, the groups and the fixed split."""
     model_df = clean(load_raw())
     return make_split(model_df, description_groups(model_df))
+
+
+# --- Company-aware grouping (company_aware_evaluation.ipynb) --------------------
+
+def normalized_profiles(model_df: pd.DataFrame) -> pd.Series:
+    """Lower-cased company profiles with collapsed whitespace; empty string when missing."""
+    profile = model_df["company_profile"].fillna("").str.lower()
+    return profile.str.replace(r"\s+", " ", regex=True).str.strip()
+
+
+def company_groups(model_df: pd.DataFrame, groups: pd.Series) -> pd.Series:
+    """Merge description groups that share an identical, non-empty company profile.
+
+    The description groups and the distinct profiles form a bipartite graph; its
+    connected components are the new groups. Postings without a profile do not link
+    anything, otherwise all of them would end up in one group. A company that posts
+    several different ads therefore stays on one side of every split.
+    """
+    group_codes, group_values = pd.factorize(groups)
+    profiles = normalized_profiles(model_df)
+    profile_codes, profile_values = pd.factorize(profiles.where(profiles != ""))
+    linked = profile_codes >= 0
+    n_nodes = len(group_values) + len(profile_values)
+    edges = coo_matrix(
+        (np.ones(linked.sum()), (group_codes[linked], len(group_values) + profile_codes[linked])),
+        shape=(n_nodes, n_nodes),
+    )
+    _, labels = connected_components(edges, directed=False)
+    return pd.Series(labels[group_codes], index=model_df.index, name="company_group")
+
+
+# Large company groups make StratifiedGroupKFold's class balance depend on the seed
+# (seed 2026 put 9.6% fake postings in the test set). The seed is therefore the smallest
+# one whose test set has 2,300-2,900 postings and a fake share of 4.5-5.5%, a rule that
+# looks only at labels and sizes, never at model scores. The original split keeps seed 42.
+COMPANY_SPLIT_SEED = 1
+
+
+def _check_no_shared_profiles(split: Split) -> None:
+    profiles = normalized_profiles(split.model_df)
+    parts = {name: set(profiles.loc[index]) - {""} for name, index in
+             [("train", split.train_index), ("val", split.val_index), ("test", split.test_index)]}
+    for first, second in [("train", "val"), ("train", "test"), ("val", "test")]:
+        shared = parts[first] & parts[second]
+        assert not shared, f"{len(shared)} company profiles shared between {first} and {second}"
+
+
+def load_company_split() -> Split:
+    """Cleaned data split so that neither similar descriptions nor identical company
+    profiles cross the train / validation / test boundaries.
+
+    This is a new split (seed COMPANY_SPLIT_SEED) with its own test set; the original
+    split from `load_split()` is unchanged.
+    """
+    model_df = clean(load_raw())
+    groups = company_groups(model_df, description_groups(model_df))
+    split = make_split(model_df, groups, random_state=COMPANY_SPLIT_SEED)
+    _check_no_shared_profiles(split)
+    return split
 
 
 # --- Feature frame used by the current final model (Experiment 3) ---------------
