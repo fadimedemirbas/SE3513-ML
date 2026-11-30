@@ -1,0 +1,25 @@
+step,experiment,AP,F1,folds,decision,why it was tried
+1,Reference SVM: word TF-IDF + one-hot + binary,0.8251500055733468,0.7484850719067201,15,starting point,"simple, strong text baseline"
+1,Text only (no structured fields),0.813615668397835,0.7574555490774162,15,kept the fields,do logo / employment type add anything?
+2,Sublinear TF + min_df 2,0.841,0.746,15,adopted,"damp repeated words, drop rare noise"
+2,Word pairs (1-2 grams),0.861,0.784,15,adopted,phrases such as 'work from home'
+2,Character 3-5 grams,0.851,0.777,15,adopted,"typos, spelling, glued words"
+2,Separate TF-IDF per text field,0.822,0.753,15,rejected,same word may mean different things per field
+2,Add requirements + benefits text,0.828,0.749,15,rejected,more text
+2,"Meta features (lengths, empty flags, contact counts)",0.824,0.752,15,rejected,EDA 3.3 / 3.5
+2,Country,0.825,0.746,15,rejected,location patterns
+2,Country + state,0.822,0.741,15,rejected,finer location
+2,"Education, function, industry",0.817,0.76,15,rejected,more structured fields
+2,"has_questions, has_salary_range",0.824,0.748,15,rejected,more structured fields
+2,Combination of the adopted changes,0.871,0.789,15,SELECTED,selected Step 2 model
+2,"Combination, C = 0.1 (stronger regularisation)",0.854,0.754,15,rejected (no clear gain over C = 1),less overfitting?
+2,"Combination, C = 3 (weaker regularisation)",0.87,0.793,15,rejected (no clear gain over C = 1),more capacity?
+3,Sentence embeddings (MiniLM) added,0.863,0.778,15,rejected,"meaning, not just words"
+3,LightGBM stacking on SVM scores + fields,0.867,0.789,15,rejected,non-linear combinations
+4,Separate thresholds for empty / filled profile,0.871,0.781,15,rejected,errors concentrate on empty profiles
+4,Separate word weights for empty profiles,0.875,0.787,15,rejected,same reason
+4,SVM + logistic regression ensemble,0.867,0.784,15,rejected,average two models
+4,Repair glued words from removed HTML,0.8681468707478551,0.7917688952988684,15,rejected (no clear gain),EDA: 'platformDevelop'-like tokens
+4,Recall-oriented threshold (F2),0.8705418687005981,0.7104760884774044,15,reported only,"recall 0.85 vs 0.75, precision 0.62 vs 0.83"
+5,DistilBERT fine-tuned (transformer),0.8102095963485171,0.7332581748784562,5,rejected,reads word order and context
+5,SVM + DistilBERT ensemble,0.8823160461631628,0.7776589698214684,5,rejected,reads word order and context
